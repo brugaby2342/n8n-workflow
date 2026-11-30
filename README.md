@@ -22,13 +22,13 @@ A automação assume a triagem e o roteamento inicial, e a intervenção humana 
 
 ### Workflow principal
 
-**Triggers:** Google Sheets Trigger (nova linha na aba Respostas Forms) e Gmail Trigger (e-mail novo com "Nexus Hub" no assunto, consulta a cada minuto, no máximo 1 e-mail por vez).
-**Caminho do Forms:** If (só segue a linha com Processado vazio) → Edit Fields (normaliza nome, e-mail, local, descrição, data e canal) → Update Row (Processado = "Em processamento").
-**Caminho do Gmail:** Edit Fields1, com a mesma normalização, direto para a IA. O nome e o e-mail são extraídos do campo From do remetente.
-**HTTP Request (Groq):** classifica o chamado e devolve JSON.
-**Code:** faz o parse do JSON da IA.
-**Switch (4 saídas):** roteia conforme o resultado da IA (tabela abaixo).
-**Update Row:** ao fim de qualquer rota, marca Processado = "Sim" na aba Respostas Forms.
+- **Triggers:** Google Sheets Trigger (nova linha na aba Respostas Forms) e Gmail Trigger (e-mail novo com "Nexus Hub" no assunto, consulta a cada minuto, no máximo 1 e-mail por vez).<br>
+- **Caminho do Forms:** If (só segue a linha com Processado vazio) → Edit Fields (normaliza nome, e-mail, local, descrição, data e canal) → Update Row (Processado = "Em processamento").<br>
+- **Caminho do Gmail:** Edit Fields1, com a mesma normalização, direto para a IA. O nome e o e-mail são extraídos do campo From do remetente.<br>
+- **HTTP Request (Groq):** classifica o chamado e devolve JSON.<br>
+- **Code:** faz o parse do JSON da IA.<br>
+- **Switch (4 saídas):** roteia conforme o resultado da IA (tabela abaixo).<br>
+- **Update Row:** ao fim de qualquer rota, marca Processado = "Sim" na aba Respostas Forms.<br>
 
 | ROTA          | CONDIÇÕES (CAMPOS DA IA)       | AÇÕES       |
 | :--- | :--- | :--- |
@@ -39,12 +39,12 @@ A automação assume a triagem e o roteamento inicial, e a intervenção humana 
 
 
 ### Workflow de erros (separado)
-```mermaid
-flowchart LR
-    A[Error Trigger] --> B["Set<br/>data, workflow, nó,<br/>mensagem de erro, execution_id"]
-    B --> C["Google Sheets Append<br/>aba Log de Erros"]
-    C --> D["Gmail Send<br/>alerta de erro<br/>assunto: Erro no workflow"]
-```
+
+- **Error Trigger**<br>
+- **Set:** data, workflow, nó, mensagem de erro, execution_id<br>
+- **Google Sheets Append:** aba Log de Erros<br>
+- **Gmail Send:** alerta de erro com assunto: Erro no workflow"<br>
+
 
 ### Decisões de projeto
 - Só o Forms passa pelo controle de Processado: apenas o que vem do formulário é registrado na aba Respostas Forms. A marca "Em processamento" é gravada antes da IA, para que um chamado que falhe não seja reprocessado nem gere registros duplicados.
@@ -115,52 +115,42 @@ A IA só classifica e sugere. A única ação sem pessoa é a resposta a dúvida
 - Ative os nós do Gmail e Google Sheets com suas credenciais.
 - Envie um chamado pelo Google Forms ou um e-mail com "NexusHub" no assunto para sua conta gmail conectada.
 - Acompanhe a execução no n8n e verifique:
--- o e-mail de resposta (se classificado como Procedimento Simples ou dados incompletos);
--- o ticket criado no Jira (se classificado como Crítico ou Fallback);
--- o registro na aba Registro Chamados;
--- nos chamados do Forms, a coluna Processado passando para "Sim" ou "Em processamento" (se caiu em erro).
+  a) o e-mail de resposta (se classificado como Procedimento Simples ou dados incompletos);
+  b) o ticket criado no Jira (se classificado como Crítico ou Fallback);
+  c) o registro na aba Registro Chamados;
+  d) nos chamados do Forms, a coluna Processado passando para "Sim" ou "Em processamento" (se caiu em erro).
 
 ### Exemplos de teste
 
 | ROTA         | MENSAGEM DE EXEMPLO      | RESULTADO ESPERADO  |
 | :--- | :--- | :--- |
-| **tipo**      | Procedimento Simples, TI Hardware, TI Software/Acesso, Facilities, Outro | Habilita a resposta automática em Procedimento Simples.   |
-| **prioridade**   | Crítica, Alta, Normal, Baixa     | Crítica leva à rota de escalonamento no Jira.   |
-| **dados_completos**   | true ou false   | false leva à rota de pedido de complemento.   |
-| **resposta_sugerida**   | texto ao solicitante   | Corpo do e-mail automático.   |
-| **resumo, acao_recomendada, time_responsavel, categoria, urgencia_justificativa, palavras_chave**   | texto e lista   | Descrição e comentário do ticket e registro do chamado   |
+| **Procedimento Simples**      | "Como conectar no Wi-Fi da empresa?" | Resposta automática por e-mail   |
+| **Crítico**   | "Não tem internet em nenhuma sala do andar"     | Issue e comentário no Jira   |
+| **Dados incompletos**   | "Não está funcionando"   | E-mail pedindo complemento   |
+| **Fallback**   | "O mouse da minha mesa parou de funcionar"   | Issue e comentário no Jira   |
 
 
-Rota
-Mensagem de exemplo
-Resultado esperado
-Procedimento Simples
-"Como conectar no Wi-Fi da empresa?"
-Resposta automática por e-mail
-Crítico
-"Não tem internet em nenhuma sala do andar"
-Issue e comentário no Jira
-Dados incompletos
-"Não está funcionando"
-E-mail pedindo complemento
-Fallback
-"O mouse da minha mesa parou de funcionar"
-Issue e comentário no Jira
+Para **testar o tratamento de erros**, force uma falha (por exemplo, um endereço de e-mail inválido no nó de envio) e confira a linha no Log de Erros e o e-mail de alerta.
 
 
-Para testar o tratamento de erros, force uma falha (por exemplo, um endereço de e-mail inválido no nó de envio) e confira a linha no Log de Erros e o e-mail de alerta.
+## Evidências
+
+### workflow principal e workflow de erros no n8n;
+
+### execução bem-sucedida de cada rota do Switch;
+
+### tickets criados no Jira;
+
+### e-mails enviados (resposta automática e pedido de complemento);
+
+### abas Registro Chamados e Log de Erros preenchidas;
+
+### e-mail de alerta de erro.
 
 
-Evidências
-Incluir aqui os prints da execução:
 
-workflow principal e workflow de erros no n8n;
-execução bem-sucedida de cada rota do Switch;
-tickets criados no Jira;
-e-mails enviados (resposta automática e pedido de complemento);
-abas Registro Chamados e Log de Erros preenchidas;
-e-mail de alerta de erro.
 
-Projeto da disciplina Automação de Processos e Workflows – AI Workflow: Construindo uma Automação Inteligente de Ponta a Ponta com n8n.
+## 👩‍💻 Autora
+Bruna Gabriela Ribeiro Sartor 
+Projeto desenvolvido para a disciplina Automação de Processos e Workflows – AI Workflow: Construindo uma Automação Inteligente de Ponta a Ponta com n8n.
 
-Desenvolvido para a disciplina de Automação de Processos e Workflows.
