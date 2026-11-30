@@ -5,6 +5,8 @@
 ## 📋 Sobre o Projeto
 Workflow de triagem e atendimento de chamados internos que recebe solicitações por Google Forms e e-mail, classifica cada uma com IA (Groq), roteia por regras e entrega o resultado por Jira, Gmail e Google Sheets, com registro de erros e rastreabilidade.
 
+<img width="1920" height="819" alt="Infográfico Workflow n8n com Rotas e Erros" src="https://github.com/user-attachments/assets/24ef673e-8f5b-4290-8294-29cd360b4801" />
+
 
 ## Problema e processo escolhido
 A NexusHub é uma empresa fictícia de coworking e gestão de espaços corporativos em Santa Catarina, com mais de 180 usuários diários. Ela oferece salas, estações de trabalho e serviços de facilities e de suporte de TI compartilhado.
@@ -136,16 +138,21 @@ Para **testar o tratamento de erros**, force uma falha (por exemplo, um endereç
 ## Evidências
 
 ### workflow principal e workflow de erros no n8n;
+<img width="1536" height="1024" alt="Workflow principal+erros" src="https://github.com/user-attachments/assets/605dfb9f-ac05-451c-8dba-ad8f0b89b3ee" />
 
-### execução bem-sucedida de cada rota do Switch;
+
+### execução bem-sucedida e execução com erro
+<img width="1368" height="760" alt="execucao-sucesso" src="https://github.com/user-attachments/assets/72096ba4-e2e3-4408-903f-322f5bcdb055" />
+</br></br></br>
+<img width="1397" height="726" alt="execucoes" src="https://github.com/user-attachments/assets/bcb14884-508e-47ae-a24c-36aa7c4df7ee" />
+</br></br></br>
+<img width="1346" height="743" alt="execucao-com-erro" src="https://github.com/user-attachments/assets/f1eb12ff-393d-41cd-9e9d-782baa23b4e0" />
+</br></br></br>
+
 
 ### tickets criados no Jira;
-
-### e-mails enviados (resposta automática e pedido de complemento);
-
-### abas Registro Chamados e Log de Erros preenchidas;
-
-### e-mail de alerta de erro.
+<img width="1283" height="747" alt="teste-jira" src="https://github.com/user-attachments/assets/dd765cc8-ba5f-4a49-8172-f087f2d2cf96" />
+</br></br></br>
 
 
 
