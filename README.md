@@ -34,98 +34,103 @@ A automação assume a triagem e o roteamento inicial, e a intervenção humana 
 | :--- | :--- | :--- |
 | **Saída 0 - Procediento simples**      | tipo = Procedimento Simples | Gmail Send (resposta automática) → Sheets Append
 | **Saída 1 - Crítico**   | prioridade = Crítica     | Jira Create Issue → Jira Add Comment → Sheets Append
-| **Saída 2 - Dados incompletos**  | dados_completos = false     | Gmail Send (pedir complemento) → Sheets Append
+| **Saída 2 - Dados incompletos**  | `dados_completos = false`     | Gmail Send (pedir complemento) → Sheets Append
 | **Fallback**    | demais casos       | Jira Create Issue → Jira Add Comment → Sheets Append
 
 
 ### Workflow de erros (separado)
-Error Trigger → Set (data, workflow, nó, mensagem de erro, execution_id) → Google Sheets Append (aba Log de Erros) → Gmail Send (alerta de erro, assunto "Erro no workflow").
-Decisões de projeto
-Só o Forms passa pelo controle de Processado: apenas o que vem do formulário é registrado na aba Respostas Forms. A marca "Em processamento" é gravada antes da IA, para que um chamado que falhe não seja reprocessado nem gere registros duplicados.
-Workflow de erros não resolutivo: ele só registra e avisa. A correção fica com uma pessoa, o que evita loops.
-Alerta fora do filtro de entrada: o assunto do alerta não contém "Nexus Hub", então o Gmail Trigger não o lê como novo chamado.
-Dados incompletos não são erro: seguem por uma rota própria que pede complemento por e-mail.
-Jira sem campos customizados: o ticket usa só os campos padrão, e o contexto da IA vai no comentário.
+```mermaid
+flowchart LR
+    A[Error Trigger] --> B["Set<br/>data, workflow, nó,<br/>mensagem de erro, execution_id"]
+    B --> C["Google Sheets Append<br/>aba Log de Erros"]
+    C --> D["Gmail Send<br/>alerta de erro<br/>assunto: Erro no workflow"]
+```
 
-O detalhamento completo está na Parte Teórica do projeto.
+### Decisões de projeto
+- Só o Forms passa pelo controle de Processado: apenas o que vem do formulário é registrado na aba Respostas Forms. A marca "Em processamento" é gravada antes da IA, para que um chamado que falhe não seja reprocessado nem gere registros duplicados.
+- Workflow de erros não resolutivo: ele só registra e avisa. A correção fica com uma pessoa, o que evita loops.
+- Alerta fora do filtro de entrada: o assunto do alerta não contém "Nexus Hub", então o Gmail Trigger não o lê como novo chamado.
+- Dados incompletos não são erro: seguem por uma rota própria que pede complemento por e-mail.
+- Jira sem campos customizados: o ticket usa só os campos padrão, e o contexto da IA vai no comentário.
+
+P.S.: O detalhamento completo está na Parte Teórica do projeto acadêmico.
+
+## Sistemas integrados
+
+| SISTEMA          | FUNÇÃO DO WORKFLOW       | 
+| :--- | :--- | 
+| **Google Forms + Google Sheets**      | Entrada dos chamados e abas Respostas Forms, Registro Chamados e Log de Erros  |
+| **Gmail**   | Entrada alternativa (filtrada por assunto), resposta automática, pedido de complemento e alerta de erro     | 
+| **Groq API (openai/gpt-oss-20b)**   | Classificação, priorização e geração de resposta.   |
+| **Jira Cloud**   | Issues e comentários para os times de TI e Facilities   |
 
 
-Sistemas integrados
-Sistema
-Função no workflow
-Google Forms + Google Sheets
-Entrada dos chamados e abas Respostas Forms, Registro Chamados e Log de Erros
-Gmail
-Entrada alternativa (filtrada por assunto), resposta automática, pedido de complemento e alerta de erro
-Groq API (openai/gpt-oss-20b)
-Classificação, priorização e geração de resposta
-Jira Cloud
-Issues e comentários para os times de TI e Facilities
+## Função da IA
+A IA atua como classificador e assistente de suporte. O prompt de sistema traz as regras de classificação e a documentação interna da NexusHub (Wi-Fi, impressora, horários, reserva de salas). A chamada usa temperatura 0,2 e `response_format: json_object`, e a resposta é um JSON com:
 
-
-
-Função da IA
-A IA atua como classificador e assistente de suporte. O prompt de sistema traz as regras de classificação e a documentação interna da NexusHub (Wi-Fi, impressora, horários, reserva de salas). A chamada usa temperatura 0,2 e response_format: json_object, e a resposta é um JSON com:
-
-Campo
-Valores
-Uso no fluxo
-tipo
-Procedimento Simples, TI Hardware, TI Software/Acesso, Facilities, Outro
-Habilita a resposta automática em Procedimento Simples
-prioridade
-Crítica, Alta, Normal, Baixa
-Crítica leva à rota de escalonamento no Jira
-dados_completos
-true ou false
-false leva à rota de pedido de complemento
-resposta_sugerida
-texto ao solicitante
-Corpo do e-mail automático
-resumo, acao_recomendada, time_responsavel, categoria, urgencia_justificativa, palavras_chave
-texto e lista
-Descrição e comentário do ticket e registro do chamado
+| CAMPO          | VALORES       | USO NO FLUXO  |
+| :--- | :--- | :--- |
+| **tipo**      | Procedimento Simples, TI Hardware, TI Software/Acesso, Facilities, Outro | Habilita a resposta automática em Procedimento Simples.   |
+| **prioridade**   | Crítica, Alta, Normal, Baixa     | Crítica leva à rota de escalonamento no Jira.   |
+| **dados_completos**   | true ou false   | false leva à rota de pedido de complemento.   |
+| **resposta_sugerida**   | texto ao solicitante   | Corpo do e-mail automático.   |
+| **resumo, acao_recomendada, time_responsavel, categoria, urgencia_justificativa, palavras_chave**   | texto e lista   | Descrição e comentário do ticket e registro do chamado   |
 
 
 A IA só classifica e sugere. A única ação sem pessoa é a resposta a dúvidas que a documentação interna já resolve.
 
 
-Principais nós utilizados
-Google Sheets Trigger e Gmail Trigger
-If
-Edit Fields (Set)
-HTTP Request (API da Groq)
-Code (JavaScript – parse do JSON)
-Switch
-Gmail (Send a message)
-Jira (Create an issue e Add a comment)
-Google Sheets (Append row e Update row)
-Error Trigger (workflow de erros)
+## Nós utilizados
+
+- Google Sheets Trigger e Gmail Trigger
+- If
+- Edit Fields (Set)
+- HTTP Request (API da Groq)
+- Code (JavaScript – parse do JSON)
+- Switch (4 saídas)
+- Gmail (Send a message)
+- Jira (Create an issue e Add a comment)
+- Google Sheets (Append row e Update row)
+- Error Trigger (workflow de erros)
 
 
-Tratamento de erros e segurança
-Falhas técnicas (API fora do ar, credencial inválida, campo inválido, JSON inválido da IA) fazem a execução falhar e acionam o workflow de erros, que grava no Log de Erros e envia alerta por e-mail.
-Credenciais do Google (OAuth2), Jira (API token) e Groq (API key) ficam no gerenciador de Credentials do n8n, sem aparecer no workflow exportado.
-O prompt da IA contém só informações operacionais, e as respostas automáticas não expõem regras internas de priorização.
-O filtro por assunto do Gmail Trigger faz o workflow ler só e-mails destinados ao processo, e não a caixa de entrada inteira.
+## Tratamento de erros e segurança
+- Falhas técnicas (API fora do ar, credencial inválida, campo inválido, JSON inválido da IA) fazem a execução falhar e acionam o workflow de erros, que grava no Log de Erros e envia alerta por e-mail.
+- Credenciais do Google (OAuth2), Jira (API token) e Groq (API key) ficam no gerenciador de Credentials do n8n, sem aparecer no workflow exportado.
+- O prompt da IA contém só informações operacionais, e as respostas automáticas não expõem regras internas de priorização.
+- O filtro por assunto do Gmail Trigger faz o workflow ler só e-mails destinados ao processo, e não a caixa de entrada inteira.
 
 
-Como executar ou testar
-Pré-requisitos
-Instância do n8n.
-Credenciais configuradas no n8n: Google Sheets e Gmail (OAuth2), Jira Cloud (API token) e Groq (API key).
-Planilha do Google com as abas Respostas Forms (alimentada por um Google Forms, com a coluna Processado), Registro Chamados e Log de Erros.
-Passo a passo
-Importe no n8n o workflow principal e o workflow de erros e associe as credenciais.
-No workflow principal, em Settings → Error workflow, selecione o workflow de erros.
-Ative os dois workflows.
-Envie um chamado pelo Google Forms ou um e-mail com "Nexus Hub" no assunto para a conta conectada.
-Acompanhe a execução no n8n e verifique:
-o e-mail de resposta (Procedimento Simples ou dados incompletos);
-o ticket criado no Jira (Crítico ou Fallback);
-o registro na aba Registro Chamados;
-nos chamados do Forms, a coluna Processado passando de "Em processamento" para "Sim".
-Exemplos de teste
+## Como executar ou testar
+
+### Pré-requisitos
+- Instância do n8n.
+- Credenciais configuradas no n8n: Google Sheets e Gmail (OAuth2), Jira Cloud (API token) e Groq (API key).
+- Planilha do Google com as abas Respostas Forms (alimentada por um Google Forms), Registro Chamados e Log de Erros.
+
+### Passo a passo
+- Importe no n8n o workflow principal e o workflow de erros e associe as credenciais.
+- No workflow principal, em Settings → Error workflow, selecione o workflow de erros.
+- Ative os dois workflows.
+- Ative os nós do Gmail e Google Sheets com suas credenciais.
+- Envie um chamado pelo Google Forms ou um e-mail com "NexusHub" no assunto para sua conta gmail conectada.
+- Acompanhe a execução no n8n e verifique:
+-- o e-mail de resposta (se classificado como Procedimento Simples ou dados incompletos);
+-- o ticket criado no Jira (se classificado como Crítico ou Fallback);
+-- o registro na aba Registro Chamados;
+-- nos chamados do Forms, a coluna Processado passando para "Sim" ou "Em processamento" (se caiu em erro).
+
+### Exemplos de teste
+
+| ROTA         | MENSAGEM DE EXEMPLO      | RESULTADO ESPERADO  |
+| :--- | :--- | :--- |
+| **tipo**      | Procedimento Simples, TI Hardware, TI Software/Acesso, Facilities, Outro | Habilita a resposta automática em Procedimento Simples.   |
+| **prioridade**   | Crítica, Alta, Normal, Baixa     | Crítica leva à rota de escalonamento no Jira.   |
+| **dados_completos**   | true ou false   | false leva à rota de pedido de complemento.   |
+| **resposta_sugerida**   | texto ao solicitante   | Corpo do e-mail automático.   |
+| **resumo, acao_recomendada, time_responsavel, categoria, urgencia_justificativa, palavras_chave**   | texto e lista   | Descrição e comentário do ticket e registro do chamado   |
+
+
 Rota
 Mensagem de exemplo
 Resultado esperado
