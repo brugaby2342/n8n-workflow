@@ -112,6 +112,11 @@ A IA só classifica e sugere. A única ação sem pessoa é a resposta a dúvida
 
 ### Passo a passo
 - Importe no n8n o workflow principal e o workflow de erros e associe as credenciais.
+
+[NexusHub - Triagem de Chamados.json](https://github.com/user-attachments/files/35643914/NexusHub.-.Triagem.de.Chamados.1.json)
+
+[NexusHub – Tratamento de Erros.json](https://github.com/user-attachments/files/35643917/NexusHub.Tratamento.de.Erros.json)
+
 - No workflow principal, em Settings → Error workflow, selecione o workflow de erros.
 - Ative os dois workflows.
 - Ative os nós do Gmail e Google Sheets com suas credenciais.
